@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DocFlow GH — Dashboard</title><link rel="stylesheet" href="styles.css">
+</head>
+<body class="app-body">
+<div class="app-shell">
+<aside class="sidebar">
+  <a class="brand sidebar-brand" href="index.html"><span class="brand-mark">D</span> DocFlow <b>GH</b></a>
+  <div class="business-switch"><span class="avatar">A</span><div><strong>ABC Tech Solutions</strong><small>Business account</small></div>⌄</div>
+  <nav><a class="active" href="#">⌂ <span>Dashboard</span></a><a href="#docs">▣ <span>Documents</span></a><a href="#customers">♙ <span>Customers</span></a><a href="#">◫ <span>Products</span></a><a href="#templates">◇ <span>Templates</span></a><a href="#ai">✦ <span>AI Assistant</span></a><a href="#reports">▥ <span>Reports</span></a><a href="#">⚙ <span>Settings</span></a></nav>
+  <div class="plan-box"><small>YOUR PLAN</small><strong>Business Plan</strong><div class="progress"><i></i></div><small>27 / 100 documents</small></div>
+</aside>
+
+<section class="dashboard-main">
+<header class="dash-header"><button class="mobile-menu">☰</button><div class="search">⌕ <input placeholder="Search documents, customers..."></div><div class="header-user"><span>🔔</span><span class="avatar">JD</span><div><strong>John Doe</strong><small>Business Owner</small></div>⌄</div></header>
+<main class="dash-content">
+<div class="welcome"><div><span class="eyebrow">OVERVIEW</span><h1>Good morning, John 👋</h1><p>Here's what's happening with your business today.</p></div><button class="date-btn">Sep 9, 2026 ▣</button></div>
+
+<div class="stats">
+  <div class="stat"><span>▣</span><small>Total Documents</small><strong>27</strong><em>↗ 12% from last month</em></div>
+  <div class="stat"><span>₵</span><small>Revenue</small><strong>GHS 12,450</strong><em>↗ 10% from last month</em></div>
+  <div class="stat"><span>◷</span><small>Outstanding</small><strong>GHS 2,800</strong><em>2 invoices</em></div>
+  <div class="stat"><span>♙</span><small>Customers</small><strong>15</strong><em>+3 new this month</em></div>
+</div>
+
+<section class="quick">
+<h2>Quick actions</h2>
+<div class="quick-grid"><button onclick="openCreator('Invoice')">＋ Create Invoice</button><button onclick="openCreator('Quotation')">＋ Create Quotation</button><button onclick="openCreator('Receipt')">＋ Create Receipt</button><button onclick="openCreator('Contract')">＋ Create Contract</button></div>
+</section>
+
+<div class="dash-grid">
+<section class="panel chart-panel"><div class="panel-head"><div><h2>Revenue overview</h2><small>Monthly performance</small></div><select><option>This Year</option><option>This Month</option></select></div><div class="chart"><div class="y">20K</div><div class="bars"><i style="height:35%"></i><i style="height:47%"></i><i style="height:43%"></i><i style="height:60%"></i><i style="height:72%"></i><i style="height:88%"></i><i style="height:78%"></i><i style="height:92%"></i><i style="height:100%"></i></div></div><div class="months"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span></div></section>
+
+<section class="panel"><div class="panel-head"><div><h2>Recent documents</h2><small>Latest activity</small></div><a href="#docs">View all →</a></div>
+<div class="doc-list"><div><span class="doc-icon">▤</span><div><strong>INV-2026-0027</strong><small>ABC Ltd • Sep 9</small></div><b>GHS 3,500</b><label class="paid">Paid</label></div><div><span class="doc-icon">▥</span><div><strong>QUO-2026-0012</strong><small>Kwame Construction • Sep 8</small></div><b>GHS 8,500</b><label class="sent">Sent</label></div><div><span class="doc-icon">▣</span><div><strong>REC-2026-0011</strong><small>John Mensah • Sep 7</small></div><b>GHS 750</b><label class="paid">Paid</label></div><div><span class="doc-icon">◇</span><div><strong>CON-2026-0005</strong><small>Tech Solutions Ltd • Sep 6</small></div><b>GHS 2,000</b><label class="draft">Draft</label></div></div></section>
+
+<section class="panel" id="customers"><div class="panel-head"><div><h2>Recent customers</h2><small>Your latest clients</small></div><a href="#">View all →</a></div><div class="customer-list"><div><span class="avatar">A</span><div><strong>ABC Ltd</strong><small>abc@company.com</small></div><b>5 documents</b></div><div><span class="avatar purple">K</span><div><strong>Kwame Construction</strong><small>kwame@construction.com</small></div><b>3 documents</b></div><div><span class="avatar orange">J</span><div><strong>John Mensah</strong><small>john@gmail.com</small></div><b>2 documents</b></div><div><span class="avatar green">T</span><div><strong>Tech Solutions Ltd</strong><small>info@techsolutions.com</small></div><b>1 document</b></div></div></section>
+
+<section class="ai-panel" id="ai"><div><span class="eyebrow">✦ AI ASSISTANT</span><h2>Let AI create your document.</h2><p>Just describe what you need in plain English and we'll turn it into a professional document.</p><textarea id="aiPrompt" placeholder="Create an invoice for ABC Ltd for website development, GHS 3,500..."></textarea><button class="btn btn-light" onclick="generateAI()">Generate with AI →</button><div id="aiResult" class="ai-result"></div></div><div class="robot">✦</div></section>
+</div>
+</main>
+</section>
+</div>
+
+<div class="modal" id="creatorModal"><div class="modal-card"><button class="close" onclick="closeCreator()">×</button><span class="eyebrow">CREATE DOCUMENT</span><h2 id="creatorTitle">Create Invoice</h2><div class="tabs"><button class="selected">Invoice</button><button>Quotation</button><button>Receipt</button><button>Contract</button></div><label>Customer<input id="customer" value="ABC Ltd"></label><div class="two"><label>Document number<input value="INV-2026-0028"></label><label>Date<input value="2026-09-09" type="date"></label></div><label>Items</label><div class="item-row"><input value="Website Development"><input value="1" type="number"><input value="3500" type="number"></div><button class="add-item">＋ Add item</button><div class="totals"><span>Subtotal <b>GHS 3,500</b></span><span>Tax <b>GHS 0</b></span><strong>Total <b>GHS 3,500</b></strong></div><div class="modal-actions"><button class="btn btn-ghost" onclick="closeCreator()">Preview</button><button class="btn btn-primary" onclick="fakePdf()">Generate PDF</button></div></div></div>
+<script src="app.js"></script>
+</body></html>
