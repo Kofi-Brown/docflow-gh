@@ -2,45 +2,48 @@
 
 Ghana-first business document automation for small businesses, freelancers and growing teams.
 
-> **Current status: development prototype — not production-ready.** Do not use it for real customer records or live payments yet.
+> **Current status: connected development MVP.** Supabase Auth and the first secure database-backed business, customer and document workflows are connected. PDF generation, AI provider integration, Paystack and production deployment still need implementation and end-to-end testing.
 
-## Current repository
+## Current application
 
-- Responsive landing-page and dashboard HTML prototypes.
-- Node.js / Express API.
-- Demo JWT registration and login endpoints.
-- Local JSON-file persistence for development only.
-- PDF generation using PDFKit.
-- AI draft endpoint is currently a placeholder; no AI provider is connected.
-- Dashboard still contains sample business metrics and records.
+- Landing page and responsive workspace in `frontend/`.
+- Supabase Auth signup, email confirmation, sign-in, sign-out and password-reset email.
+- Supabase Postgres tables for profiles, businesses, customers, documents, document items and payments.
+- Row Level Security policies restrict records to their owner.
+- Private Supabase Storage bucket: `docflow-documents`, with user-folder access policies.
+- Create a business profile, add customers, and save invoices, quotations and receipts.
+- Frontend uses the Supabase publishable key only. Never place secret/service-role keys in browser code.
+- Legacy Express/JWT/JSON backend remains as a prototype and is not used by the connected frontend.
 
-## Run locally
+## Frontend configuration
 
-Requirements: Node.js 20+.
+The browser client is configured in `frontend/supabase-client.js` with the Docflow GH project URL and publishable key. Publishable keys are designed for public clients; RLS is the data-access boundary.
+
+To run the static frontend locally, serve the `frontend/` directory with any local static server, then open `auth.html` or `index.html`. For example:
 
 ```bash
-cd backend
-npm install
-npm run dev
+cd frontend
+python -m http.server 4173
 ```
 
-The API listens on port `4000` by default. The current frontend includes localhost API calls and needs frontend integration work before production deployment.
+Configure the Supabase Auth URL settings before testing email flows:
+- Site URL: your local development URL while developing (for example `http://localhost:4173`).
+- Redirect URLs: include the local auth page and the production auth page URL after deployment.
+- Configure your production domain before enabling real users.
 
-## Project documentation
+## Database and security
 
-- [Build plan](docs/BUILD_PLAN.md)
-- [Initial security and deployment audit](docs/SECURITY_AUDIT.md)
+The database schema was applied to the isolated Supabase project `pytfzthdmoadxlpcnqoy` in `eu-west-1`. Every public application table has RLS enabled. Business, customer, document and payment ownership is enforced in both policies and relational constraints.
 
-## Production roadmap
+Private files must use paths beginning with the authenticated user's UUID, for example `<user-id>/documents/<file-name>`. Do not expose secret keys in frontend code or commit `.env` files.
 
-1. Restore/replace the missing frontend stylesheet and fix API URL handling.
-2. Supabase Auth, Postgres, Storage and Row Level Security.
-3. Real customer and document management.
-4. Secure PDF generation and private downloads.
-5. Server-side AI document drafting with user review.
-6. Paystack transaction verification and webhook processing.
-7. Tests, monitoring, privacy/legal pages and production deployment.
+## Still to build before production
 
-## Security
+1. End-to-end auth testing, password recovery completion and production redirect configuration.
+2. Edit/delete workflows, customer management screens and document numbering UX.
+3. Secure PDF generation and private Storage uploads/downloads.
+4. Server-side AI document drafting with validation and user review.
+5. Paystack initialize, server-side verification, signed webhooks and subscription/usage enforcement.
+6. Rate limits, error monitoring, backups, privacy/terms pages and full production testing.
 
-Never commit `.env` files, service-role keys, Paystack secret keys or AI provider keys. Frontend code must only contain public configuration. The current JSON/JWT backend is for local prototyping and must be replaced before production.
+The app is not yet ready for real payments or sensitive customer production workloads.
