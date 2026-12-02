@@ -190,7 +190,7 @@ Deno.serve(async (req: Request) => {
     const bytes = await pdf.save();
     const safeNumber = String(document.document_number).replace(/[^a-zA-Z0-9_-]/g, "-");
     const filePath = `${user.id}/documents/${document.id}.pdf`;
-    const { error: uploadError } = await supabase.storage.from("docflow-documents").upload(filePath, bytes, {
+    const { error: uploadError } = await supabase.storage.from("docflow-documents").upload(filePath, new Blob([bytes], { type: "application/pdf" }), {
       contentType: "application/pdf", upsert: true,
     });
     if (uploadError) throw uploadError;
