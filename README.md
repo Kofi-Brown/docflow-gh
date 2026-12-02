@@ -2,7 +2,7 @@
 
 Ghana-first business document automation for small businesses, freelancers and growing teams.
 
-> **Current status: connected development MVP.** Supabase Auth and the first secure database-backed business, customer and document workflows are connected. PDF generation, AI provider integration, Paystack and production deployment still need implementation and end-to-end testing.
+> **Current status: connected development MVP.** Supabase Auth and secure database-backed business, customer and document workflows are connected. A protected Supabase Edge Function now generates PDFs and stores them in private Storage. PDF end-to-end testing, AI provider integration, Paystack and production deployment remain outstanding.
 
 ## Current application
 
@@ -12,9 +12,9 @@ Ghana-first business document automation for small businesses, freelancers and g
 - Row Level Security policies restrict records to their owner.
 - Private Supabase Storage bucket: `docflow-documents`, with user-folder access policies.
 - Create a business profile, add customers, and save invoices, quotations and receipts.
-- Generate branded PDF documents in the browser and store them in the private Supabase Storage bucket.
-- Download PDFs through short-lived signed URLs; each file is stored under its owner's UUID folder.
-- PDF uploads are restricted to PDF MIME type and 10 MB per file.
+- Generate invoice, quotation and receipt PDFs through the authenticated `generate-document-pdf` Supabase Edge Function.
+- The function validates the signed-in user, reads document data under RLS, stores PDFs in the private `docflow-documents` bucket and saves the file path on the document record.
+- PDF downloads use 15-minute signed URLs; files are stored under the owner's UUID folder.
 - Frontend uses the Supabase publishable key only. Never place secret/service-role keys in browser code.
 - Legacy Express/JWT/JSON backend remains as a prototype and is not used by the connected frontend.
 
@@ -44,7 +44,7 @@ Private files must use paths beginning with the authenticated user's UUID, for e
 
 1. End-to-end auth testing, password recovery completion and production redirect configuration.
 2. Edit/delete workflows, customer management screens and document numbering UX.
-3. Test PDF generation and private Storage downloads end-to-end with authenticated accounts.
+3. End-to-end test the deployed PDF Edge Function and private Storage downloads with authenticated accounts.
 4. Server-side AI document drafting with validation and user review.
 5. Paystack initialize, server-side verification, signed webhooks and subscription/usage enforcement.
 6. Rate limits, error monitoring, backups, privacy/terms pages and full production testing.
