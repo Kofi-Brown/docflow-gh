@@ -1,5 +1,4 @@
 import { supabase } from "./supabase-client.js";
-import { buildDocumentPdf } from "./pdf.js";
 
 const $ = (id) => document.getElementById(id);
 let user = null;
@@ -57,45 +56,23 @@ async function start() {
 }
 
 async function generatePdf(documentId) {
-  notify("Preparing your PDF…");
-  const [docResult, businessResult, itemsResult] = await Promise.all([
-    supabase.from("documents").select("*").eq("id", documentId).single(),
-    supabase.from("businesses").select("*").eq("owner_id", user.id).single(),
-    supabase.from("document_items").select("*").eq("document_id", documentId).order("created_at")
-  ]);
-  if (docResult.error || businessResult.error || itemsResult.error) throw docResult.error || businessResult.error || itemsResult.error;
-  const doc = docResult.data;
-  if (doc.owner_id !== user.id) throw new Error("You do not have access to this document.");
-  let customer = null;
-  if (doc.customer_id) {
-    const result = await supabase.from("customers").select("*").eq("id", doc.customer_id).single();
-    if (result.error) throw result.error;
-    customer = result.data;
-  }
-  const bytes = await buildDocumentPdf({ document: doc, business: businessResult.data, customer, items: itemsResult.data || [] });
-  const path = user.id + "/documents/" + doc.id + ".pdf";
-  const { error: uploadError } = await supabase.storage.from("docflow-documents").upload(path, new Blob([bytes], { type: "application/pdf" }), {
-    contentType: "application/pdf", upsert: true, cacheControl: "3600"
+  notify("Generating your PDF securely…");
+  const { data, error } = await supabase.functions.invoke("generate-document-pdf", {
+    body: { documentId }
   });
-  if (uploadError) throw uploadError;
-  const { error: updateError } = await supabase.from("documents").update({ pdf_path: path }).eq("id", doc.id);
-  if (updateError) throw updateError;
-  notify("PDF generated and saved securely. Use Download PDF to open it.");
-  await load();
-}
-
-async function downloadPdf(documentId) {
-  const { data: doc, error } = await supabase.from("documents").select("pdf_path,document_number").eq("id", documentId).single();
   if (error) throw error;
-  if (!doc.pdf_path) return generatePdf(documentId);
-  const { data, error: urlError } = await supabase.storage.from("docflow-documents").createSignedUrl(doc.pdf_path, 60, { download: doc.document_number + ".pdf" });
-  if (urlError) throw urlError;
+  if (data?.error) throw new Error(data.error);
+  if (!data?.signedUrl) throw new Error("The PDF service did not return a download link.");
   const link = document.createElement("a");
   link.href = data.signedUrl;
+  link.download = data.filename || "document.pdf";
   link.target = "_blank";
   link.rel = "noopener";
+  document.body.appendChild(link);
   link.click();
-  notify("Your private download link is ready (valid for 60 seconds).");
+  link.remove();
+  notify("PDF generated and downloaded. A private copy is saved in your Docflow workspace.");
+  await load();
 }
 
 $("businessForm").addEventListener("submit", async (event) => {
@@ -156,20 +133,14 @@ $("documentForm").addEventListener("submit", async (event) => {
 });
 
 $("documentsBody").addEventListener("click", async (event) => {
-  const createButton = event.target.closest("[data-pdf-create]");
-  const downloadButton = event.target.closest("[data-pdf-download]");
+  const button = event.target.closest("[data-pdf-create], [data-pdf-download]");
+  if (!button) return;
+  button.disabled = true;
   try {
-    if (createButton) {
-      createButton.disabled = true;
-      await generatePdf(createButton.dataset.pdfCreate);
-    } else if (downloadButton) {
-      downloadButton.disabled = true;
-      await downloadPdf(downloadButton.dataset.pdfDownload);
-    }
+    await generatePdf(button.dataset.pdfCreate || button.dataset.pdfDownload);
   } catch (error) {
-    notify(error.message || "PDF action failed.", true);
-    if (createButton) createButton.disabled = false;
-    if (downloadButton) downloadButton.disabled = false;
+    notify(error.message || "PDF generation failed.", true);
+    button.disabled = false;
   }
 });
 
