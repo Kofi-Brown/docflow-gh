@@ -12,6 +12,9 @@ Ghana-first business document automation for small businesses, freelancers and g
 - Row Level Security policies restrict records to their owner.
 - Private Supabase Storage bucket: `docflow-documents`, with user-folder access policies.
 - Create a business profile, add customers, and save invoices, quotations and receipts.
+- Generate branded PDF documents in the browser and store them in the private Supabase Storage bucket.
+- Download PDFs through short-lived signed URLs; each file is stored under its owner's UUID folder.
+- PDF uploads are restricted to PDF MIME type and 10 MB per file.
 - Frontend uses the Supabase publishable key only. Never place secret/service-role keys in browser code.
 - Legacy Express/JWT/JSON backend remains as a prototype and is not used by the connected frontend.
 
@@ -41,7 +44,7 @@ Private files must use paths beginning with the authenticated user's UUID, for e
 
 1. End-to-end auth testing, password recovery completion and production redirect configuration.
 2. Edit/delete workflows, customer management screens and document numbering UX.
-3. Secure PDF generation and private Storage uploads/downloads.
+3. Test PDF generation and private Storage downloads end-to-end with authenticated accounts.
 4. Server-side AI document drafting with validation and user review.
 5. Paystack initialize, server-side verification, signed webhooks and subscription/usage enforcement.
 6. Rate limits, error monitoring, backups, privacy/terms pages and full production testing.
