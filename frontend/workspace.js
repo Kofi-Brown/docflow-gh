@@ -52,7 +52,7 @@ function renderDocuments(){
  <form id="createDocForm" class="modern-form"><input id="editDocId" type="hidden">
   <div class="form-grid three"><label>Document type<select id="newType"><option value="invoice">Invoice</option><option value="quotation">Quotation</option><option value="receipt">Receipt</option></select></label><label>Document number<input id="newNumber" required></label><label>Customer<select id="newCustomer">${customerOptions()}</select></label>
   <label>Issue date<input id="newIssue" type="date" required value="${new Date().toISOString().slice(0,10)}"></label><label>Due date<input id="newDue" type="date"></label><label>Currency<input value="${esc(business.currency||"GHS")}" disabled></label>
-  <label class="span-two">Item description<input id="newDescription" required placeholder="e.g. Website design and development"></label><label>Quantity<input id="newQuantity" type="number" min="0.001" step="0.001" value="1" required></label><label>Unit price<input id="newPrice" type="number" min="0" step="0.01" value="0.00" required></label>
+  <div class="span-two line-items-block"><div class="line-items-heading"><strong>Line items</strong><button type="button" class="mini-action" id="addLineItem">＋ Add item</button></div><div id="lineItems"><div class="line-item-row"><label>Description<input data-item-description required placeholder="e.g. Website design and development"></label><label>Qty<input data-item-quantity type="number" min="0.001" step="0.001" value="1" required></label><label>Unit price<input data-item-price type="number" min="0" step="0.01" value="0.00" required></label><button type="button" class="remove-line" data-remove-line aria-label="Remove line">×</button></div></div></div>
   <label class="span-two">Notes<textarea id="newNotes" rows="2" placeholder="Payment terms, delivery details or a thank-you note"></textarea></label></div>
   <div class="form-total"><span>Document subtotal</span><strong id="liveTotal">${money(0)}</strong></div><div class="form-footer"><span>Tax is currently set to 0.00. You can add tax handling in a later billing update.</span><button class="btn btn-primary" type="submit">Save document →</button></div>
  </form></section>
@@ -60,38 +60,52 @@ function renderDocuments(){
  <div class="table-scroll"><table><thead><tr><th>Number</th><th>Type</th><th>Customer</th><th>Issue date</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody id="docsTable">${documentRows()}</tbody></table></div></section>`;
  $("newType").addEventListener("change",()=>{$("newNumber").value=docNumber($("newType").value);});
  $("newNumber").value=docNumber("invoice");
- const updateTotal=()=>{$("liveTotal").textContent=money(Number($("newQuantity").value||0)*Number($("newPrice").value||0));};
- ["newQuantity","newPrice"].forEach(id=>$(id).addEventListener("input",updateTotal));
+ const updateTotal=()=>{$("liveTotal").textContent=money(readLineItems().reduce((sum,item)=>sum+item.line_total,0));};
+ $("lineItems").addEventListener("input",updateTotal);
+ $("lineItems").addEventListener("click",e=>{if(e.target.closest("[data-remove-line]")){if($("lineItems").children.length===1)return notify("Keep at least one line item.",true);e.target.closest(".line-item-row").remove();updateTotal();}});
+ $("addLineItem").addEventListener("click",()=>{addLineItemRow();updateTotal();});
  $("createDocForm").addEventListener("submit",createDocument);
  $("docSearch").addEventListener("input",e=>{const q=e.target.value.toLowerCase();$("docsTable").innerHTML=documentRows(documents.filter(d=>(d.document_number+" "+d.document_type+" "+(customers.find(c=>c.id===d.customer_id)?.name||"")).toLowerCase().includes(q)));});
  $("docsTable").addEventListener("click",documentActions);
  $("docsTable").addEventListener("change",documentActions);
 }
+function addLineItemRow(item={}){
+ const row=document.createElement("div");row.className="line-item-row";
+ row.innerHTML='<label>Description<input data-item-description required placeholder="Item or service" value="'+esc(item.description||"")+'"></label><label>Qty<input data-item-quantity type="number" min="0.001" step="0.001" value="'+esc(item.quantity??1)+'" required></label><label>Unit price<input data-item-price type="number" min="0" step="0.01" value="'+esc(item.unit_price??"0.00")+'" required></label><button type="button" class="remove-line" data-remove-line aria-label="Remove line">×</button>';
+ $("lineItems").appendChild(row);
+}
+function readLineItems(){
+ return [...$("lineItems").querySelectorAll(".line-item-row")].map(row=>{
+  const description=row.querySelector("[data-item-description]").value.trim();
+  const quantity=Number(row.querySelector("[data-item-quantity]").value);
+  const unit_price=Number(row.querySelector("[data-item-price]").value);
+  return {description,quantity,unit_price,line_total:Math.round(quantity*unit_price*100)/100};
+ }).filter(item=>item.description&&item.quantity>0&&item.unit_price>=0);
+}
 async function createDocument(e){
  e.preventDefault();
- const type=$("newType").value, qty=Number($("newQuantity").value), price=Number($("newPrice").value);
- if(!(qty>0)||price<0)return notify("Check the quantity and price.",true);
- const subtotal=Math.round(qty*price*100)/100;
+ const type=$("newType").value,lineItems=readLineItems();
+ if(!lineItems.length)return notify("Add at least one valid line item.",true);
+ const subtotal=Math.round(lineItems.reduce((sum,item)=>sum+item.line_total,0)*100)/100;
  const editingId=$("editDocId").value;
  const payload={owner_id:user.id,business_id:business.id,customer_id:$("newCustomer").value||null,document_type:type,document_number:$("newNumber").value.trim(),issue_date:$("newIssue").value,due_date:$("newDue").value||null,subtotal,tax:0,total:subtotal,notes:$("newNotes").value.trim()||null,pdf_path:null};
  if(editingId){
-  const {data:items,error:itemError}=await supabase.from("document_items").select("id").eq("document_id",editingId).order("created_at",{ascending:true});
-  if(itemError)return notify(itemError.message,true);
-  if(items?.length>1)return notify("This document has multiple line items. Multi-line editing is coming soon; no changes were made.",true);
+  const {data:oldItems,error:readError}=await supabase.from("document_items").select("id").eq("document_id",editingId);
+  if(readError)return notify(readError.message,true);
   const {error}=await supabase.from("documents").update({...payload,status:type==="receipt"?"paid":"draft"}).eq("id",editingId);
   if(error)return notify(error.message,true);
-  const itemPayload={description:$("newDescription").value.trim(),quantity:qty,unit_price:price,line_total:subtotal};
-  const itemResult=items?.length?await supabase.from("document_items").update(itemPayload).eq("id",items[0].id):await supabase.from("document_items").insert({...itemPayload,owner_id:user.id,document_id:editingId});
-  if(itemResult.error)return notify(itemResult.error.message,true);
+  const {error:insertError}=await supabase.from("document_items").insert(lineItems.map(item=>({...item,owner_id:user.id,document_id:editingId})));
+  if(insertError)return notify("Document details were saved, but the new line items could not be added: "+insertError.message,true);
+  if(oldItems?.length){const {error:deleteError}=await supabase.from("document_items").delete().in("id",oldItems.map(item=>item.id));if(deleteError)return notify("New items were saved, but old items could not be cleared. Please contact support before generating the PDF.",true);}
  }else{
   if(type==="receipt")payload.status="paid";
   const {data:doc,error}=await supabase.from("documents").insert(payload).select().single();
   if(error)return notify(error.message,true);
-  const {error:itemError}=await supabase.from("document_items").insert({owner_id:user.id,document_id:doc.id,description:$("newDescription").value.trim(),quantity:qty,unit_price:price,line_total:subtotal});
+  const {error:itemError}=await supabase.from("document_items").insert(lineItems.map(item=>({...item,owner_id:user.id,document_id:doc.id})));
   if(itemError){await supabase.from("documents").delete().eq("id",doc.id);return notify(itemError.message,true);}
  }
  notify(editingId?"Document updated. Generate a fresh PDF to reflect your changes.":"Document saved. You can now generate its PDF.");
- $("createDocForm").reset();$("editDocId").value="";$("newIssue").value=new Date().toISOString().slice(0,10);$("newQuantity").value=1;$("newPrice").value="0.00";$("newNumber").value=docNumber("invoice");$("createDocForm").querySelector('button[type="submit"]').textContent="Save document →";
+ $("createDocForm").reset();$("editDocId").value="";$("lineItems").innerHTML="";addLineItemRow();$("newIssue").value=new Date().toISOString().slice(0,10);$("newNumber").value=docNumber("invoice");$("createDocForm").querySelector('button[type="submit"]').textContent="Save document →";
  await refresh();
  renderDocuments();
 }
@@ -101,8 +115,7 @@ async function documentActions(e){
   const doc=documents.find(d=>d.id===edit.dataset.editDoc);if(!doc)return;
   const {data:items,error}=await supabase.from("document_items").select("*").eq("document_id",doc.id).order("created_at",{ascending:true});
   if(error)return notify(error.message,true);
-  if((items||[]).length>1)return notify("Multi-line document editing is coming soon. You can still update its status or download its PDF.",true);
-  const item=items?.[0];$("editDocId").value=doc.id;$("newType").value=doc.document_type;$("newNumber").value=doc.document_number;$("newCustomer").value=doc.customer_id||"";$("newIssue").value=doc.issue_date;$("newDue").value=doc.due_date||"";$("newDescription").value=item?.description||"";$("newQuantity").value=item?.quantity||1;$("newPrice").value=item?.unit_price||0;$("newNotes").value=doc.notes||"";
+  $("editDocId").value=doc.id;$("newType").value=doc.document_type;$("newNumber").value=doc.document_number;$("newCustomer").value=doc.customer_id||"";$("newIssue").value=doc.issue_date;$("newDue").value=doc.due_date||"";$("newNotes").value=doc.notes||"";$("lineItems").innerHTML="";(items||[]).forEach(item=>addLineItemRow(item));if(!items?.length)addLineItemRow();$("liveTotal").textContent=money((items||[]).reduce((sum,item)=>sum+Number(item.line_total||Number(item.quantity)*Number(item.unit_price)),0));
   $("createDocForm").querySelector('button[type="submit"]').textContent="Update document →";location.hash="new";$("newNumber").focus();notify("Editing "+doc.document_number+". Saving changes will clear its old PDF so you can generate an updated copy.");return;
  }
  const pdf=e.target.closest("[data-pdf]");
