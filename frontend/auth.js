@@ -3,6 +3,10 @@ import { supabase } from "./supabase-client.js";
 const $ = (id) => document.getElementById(id);
 let mode = new URLSearchParams(location.hash.slice(1)).get("type") === "recovery" ? "recovery" : "login";
 
+// Always return authentication emails to the exact app origin that initiated the request.
+// Add the production URL and local development URL to Supabase Auth's allowed redirect URLs.
+const authReturnUrl = () => new URL("auth.html", window.location.href).toString();
+
 function message(text, bad = false) {
   $("authMessage").textContent = text;
   $("authMessage").className = "form-message " + (bad ? "error" : "success");
@@ -43,7 +47,7 @@ $("forgotBtn").addEventListener("click", async () => {
   const email = $("email").value.trim();
   if (!email) return message("Enter your email address first.", true);
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: location.origin + location.pathname
+    redirectTo: authReturnUrl()
   });
   message(error ? error.message : "If an account exists for that email, password reset instructions have been sent.", !!error);
 });
@@ -72,12 +76,19 @@ $("authForm").addEventListener("submit", async (event) => {
     const email = $("email").value.trim().toLowerCase();
     const password = $("password").value;
     const result = mode === "signup"
-      ? await supabase.auth.signUp({ email, password, options: { data: { full_name: $("fullName").value.trim() } } })
+      ? await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { full_name: $("fullName").value.trim() },
+            emailRedirectTo: authReturnUrl()
+          }
+        })
       : await supabase.auth.signInWithPassword({ email, password });
 
     if (result.error) throw result.error;
     if (mode === "signup" && !result.data.session) {
-      message("Account created. Check your email to confirm your address, then sign in.");
+      message("Account created. Check your email and use the confirmation link to return to DocFlow GH, then sign in.");
     } else {
       location.href = "dashboard.html";
     }
