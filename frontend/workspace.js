@@ -75,11 +75,11 @@ async function createDocument(e){
  const editingId=$("editDocId").value;
  const payload={owner_id:user.id,business_id:business.id,customer_id:$("newCustomer").value||null,document_type:type,document_number:$("newNumber").value.trim(),issue_date:$("newIssue").value,due_date:$("newDue").value||null,subtotal,tax:0,total:subtotal,notes:$("newNotes").value.trim()||null,pdf_path:null};
  if(editingId){
-  const {error}=await supabase.from("documents").update({...payload,status:type==="receipt"?"paid":"draft"}).eq("id",editingId);
-  if(error)return notify(error.message,true);
   const {data:items,error:itemError}=await supabase.from("document_items").select("id").eq("document_id",editingId).order("created_at",{ascending:true});
   if(itemError)return notify(itemError.message,true);
-  if(items?.length>1)return notify("This document has multiple line items. Multi-line editing is coming soon; no item changes were made.",true);
+  if(items?.length>1)return notify("This document has multiple line items. Multi-line editing is coming soon; no changes were made.",true);
+  const {error}=await supabase.from("documents").update({...payload,status:type==="receipt"?"paid":"draft"}).eq("id",editingId);
+  if(error)return notify(error.message,true);
   const itemPayload={description:$("newDescription").value.trim(),quantity:qty,unit_price:price,line_total:subtotal};
   const itemResult=items?.length?await supabase.from("document_items").update(itemPayload).eq("id",items[0].id):await supabase.from("document_items").insert({...itemPayload,owner_id:user.id,document_id:editingId});
   if(itemResult.error)return notify(itemResult.error.message,true);
