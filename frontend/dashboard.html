@@ -1,11 +1,24 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Workspace — DocFlow GH</title><link rel="stylesheet" href="styles.css"></head>
-<body class="workspace"><header class="workspace-header"><a class="brand" href="index.html"><span class="brand-mark">D</span> DocFlow <b>GH</b></a><div class="workspace-user"><span id="userEmail">Loading account…</span><button class="btn btn-ghost btn-sm" id="signOut">Sign out</button></div></header>
-<main class="workspace-main"><section class="welcome"><div><span class="eyebrow">YOUR WORKSPACE</span><h1 id="greeting">Welcome to DocFlow GH</h1><p>Manage your customers and create professional business documents.</p></div><span class="secure-note"><span>●</span> Private workspace</span></section>
-<div id="notice" class="notice" role="status"></div>
-<section class="setup-card" id="businessSetup"><h2>Set up your business</h2><p>These details will appear on the documents you create.</p><form id="businessForm" class="inline-form"><label>Business name<input id="businessName" required placeholder="e.g. Kofi Digital Services"></label><label>Business email<input id="businessEmail" type="email" placeholder="hello@business.com"></label><label>Phone<input id="businessPhone" placeholder="+233…"></label><button class="btn btn-primary">Save business</button></form></section>
-<section id="appContent" hidden><div class="stats-grid"><article class="stat-card"><span>Total documents</span><strong id="docCount">0</strong></article><article class="stat-card"><span>Customers</span><strong id="customerCount">0</strong></article><article class="stat-card"><span>Draft documents</span><strong id="draftCount">0</strong></article></div>
-<div class="workspace-grid"><section class="panel"><div class="panel-head"><div><h2>Create a document</h2><p>Start with an invoice, quotation or receipt.</p></div></div><form id="documentForm" class="stack-form"><label>Document type<select id="documentType"><option value="invoice">Invoice</option><option value="quotation">Quotation</option><option value="receipt">Receipt</option></select></label><label>Customer<select id="documentCustomer"><option value="">Walk-in customer / none</option></select></label><label>Document number<input id="documentNumber" required placeholder="e.g. INV-0001"></label><label>Item description<input id="itemDescription" required placeholder="Website design and development"></label><div class="two-fields"><label>Quantity<input id="quantity" type="number" min="0.001" step="0.001" value="1" required></label><label>Unit price (GHS)<input id="unitPrice" type="number" min="0" step="0.01" value="0.00" required></label></div><label>Notes<textarea id="documentNotes" rows="3" placeholder="Optional payment terms or notes"></textarea></label><button class="btn btn-primary">Save document</button></form></section>
-<section class="panel"><div class="panel-head"><div><h2>Add a customer</h2><p>Keep your customer details in one place.</p></div></div><form id="customerForm" class="stack-form"><label>Customer name<input id="customerName" required placeholder="Customer or company name"></label><label>Email<input id="customerEmail" type="email" placeholder="customer@example.com"></label><label>Phone<input id="customerPhone" placeholder="+233…"></label><label>Address<input id="customerAddress" placeholder="City, Ghana"></label><button class="btn btn-ghost">Save customer</button></form><div class="customer-mini"><h3>Your customers</h3><ul id="customerList"><li>No customers added yet.</li></ul></div></section></div>
-<section class="panel documents-panel"><div class="panel-head"><div><h2>Recent documents</h2><p>Your saved invoices, quotations and receipts.</p></div><button class="btn btn-ghost btn-sm" id="refreshData">Refresh</button></div><div class="table-wrap"><table><thead><tr><th>Number</th><th>Type</th><th>Issue date</th><th>Total</th><th>Status</th><th>PDF</th></tr></thead><tbody id="documentsBody"><tr><td colspan="6">No documents yet. Create your first one.</td></tr></tbody></table></div></section></section>
-</main><footer class="workspace-footer">DocFlow GH · Built for Ghanaian businesses · Your records are protected by Supabase Row Level Security.</footer><script type="module" src="dashboard.js"></script></body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#126c4b"><title>Overview — DocFlow GH</title><link rel="stylesheet" href="styles.css"></head>
+<body class="workspace app-shell" data-page="dashboard">
+<aside class="app-sidebar" id="appSidebar">
+  <a class="brand" href="dashboard.html"><span class="brand-mark">D</span><span>DocFlow <b>GH</b></span></a>
+  <div class="side-label">WORKSPACE</div>
+  <nav class="side-nav">
+    <a href="dashboard.html" data-nav="dashboard"><span>⌂</span> Overview</a>
+    <a href="documents.html" data-nav="documents"><span>▤</span> Documents</a>
+    <a href="customers.html" data-nav="customers"><span>♙</span> Customers</a>
+    <a href="settings.html" data-nav="settings"><span>⚙</span> Business settings</a>
+  </nav>
+  <div class="sidebar-bottom"><div class="side-help"><strong>Need a hand?</strong><p>Keep your business moving with DocFlow GH.</p><a href="index.html#how">Help centre →</a></div><a class="side-home" href="index.html">← Back to homepage</a></div>
+</aside>
+<div class="app-main">
+  <header class="app-topbar"><button class="mobile-menu" id="mobileMenu" aria-label="Open navigation">☰</button><div class="topbar-crumb">Workspace <span>/</span> Overview</div><div class="topbar-right"><span class="online-pill">● All changes saved</span><span class="avatar" id="userAvatar">D</span><span class="top-user" id="userEmail">Loading…</span><button class="btn btn-ghost btn-sm" id="signOut">Sign out</button></div></header>
+  <main class="app-content">
+    <div class="page-intro"><div><span class="eyebrow">DOCFLOW GH WORKSPACE</span><h1>Overview</h1><p>A clear picture of your documents, customers and business activity.</p></div><div id="pageActions"></div></div>
+    <div id="notice" class="notice" role="status" aria-live="polite"></div>
+    <section id="pageContent"><div class="loading-card">Preparing your workspace…</div></section>
+  </main>
+  <footer class="app-footer">© 2026 DocFlow GH <span>Secure workspace · Built for Ghanaian businesses</span></footer>
+</div>
+<script type="module" src="workspace.js"></script></body></html>
