@@ -20,7 +20,7 @@ function customerOptions(selected=""){
 }
 function documentRows(rows=documents){
  if(!rows.length)return '<tr><td colspan="7">'+empty("No documents yet","Create your first invoice, quotation or receipt.")+'</td></tr>';
- return rows.map(d=>'<tr><td><strong>'+esc(d.document_number)+'</strong></td><td><span class="type-chip">'+esc(d.document_type)+'</span></td><td>'+esc(customers.find(c=>c.id===d.customer_id)?.name||"Walk-in")+'</td><td>'+date(d.issue_date)+'</td><td><strong>'+money(d.total)+'</strong></td><td><select class="status-select" data-status="'+d.id+'">'+["draft","sent","paid","overdue","cancelled"].map(s=>'<option '+(d.status===s?"selected":"")+'>'+s+'</option>').join("")+'</select></td><td><div class="row-actions"><button class="mini-action" data-pdf="'+d.id+'">PDF ↓</button><button class="mini-action danger" data-delete-doc="'+d.id+'">Delete</button></div></td></tr>').join("");
+ return rows.map(d=>'<tr><td><strong>'+esc(d.document_number)+'</strong></td><td><span class="type-chip">'+esc(d.document_type)+'</span></td><td>'+esc(customers.find(c=>c.id===d.customer_id)?.name||"Walk-in")+'</td><td>'+date(d.issue_date)+'</td><td><strong>'+money(d.total)+'</strong></td><td><select class="status-select" data-status="'+d.id+'">'+["draft","sent","paid","overdue","cancelled"].map(s=>'<option '+(d.status===s?"selected":"")+'>'+s+'</option>').join("")+'</select></td><td><div class="row-actions"><button class="mini-action" data-edit-doc="'+d.id+'">Edit</button><button class="mini-action" data-pdf="'+d.id+'">PDF ↓</button><button class="mini-action danger" data-delete-doc="'+d.id+'">Delete</button></div></td></tr>').join("");
 }
 function renderDashboard(){
  const total=documents.reduce((s,d)=>s+Number(d.total||0),0);
@@ -49,7 +49,7 @@ function renderDocuments(){
  $("pageActions").innerHTML='<a class="btn btn-primary" href="#new">＋ New document</a>';
  $("pageContent").innerHTML=`
  <section class="content-card" id="new"><div class="card-heading"><div><h2>Create a document</h2><p>Build a clean, professional document for your customer.</p></div><span class="secure-badge">Saved privately</span></div>
- <form id="createDocForm" class="modern-form">
+ <form id="createDocForm" class="modern-form"><input id="editDocId" type="hidden">
   <div class="form-grid three"><label>Document type<select id="newType"><option value="invoice">Invoice</option><option value="quotation">Quotation</option><option value="receipt">Receipt</option></select></label><label>Document number<input id="newNumber" required></label><label>Customer<select id="newCustomer">${customerOptions()}</select></label>
   <label>Issue date<input id="newIssue" type="date" required value="${new Date().toISOString().slice(0,10)}"></label><label>Due date<input id="newDue" type="date"></label><label>Currency<input value="${esc(business.currency||"GHS")}" disabled></label>
   <label class="span-two">Item description<input id="newDescription" required placeholder="e.g. Website design and development"></label><label>Quantity<input id="newQuantity" type="number" min="0.001" step="0.001" value="1" required></label><label>Unit price<input id="newPrice" type="number" min="0" step="0.01" value="0.00" required></label>
@@ -72,16 +72,39 @@ async function createDocument(e){
  const type=$("newType").value, qty=Number($("newQuantity").value), price=Number($("newPrice").value);
  if(!(qty>0)||price<0)return notify("Check the quantity and price.",true);
  const subtotal=Math.round(qty*price*100)/100;
- const payload={owner_id:user.id,business_id:business.id,customer_id:$("newCustomer").value||null,document_type:type,document_number:$("newNumber").value.trim(),issue_date:$("newIssue").value,due_date:$("newDue").value||null,subtotal,tax:0,total:subtotal,notes:$("newNotes").value.trim()||null};
- const {data:doc,error}=await supabase.from("documents").insert(payload).select().single();
- if(error)return notify(error.message,true);
- const {error:itemError}=await supabase.from("document_items").insert({owner_id:user.id,document_id:doc.id,description:$("newDescription").value.trim(),quantity:qty,unit_price:price,line_total:subtotal});
- if(itemError){await supabase.from("documents").delete().eq("id",doc.id);return notify(itemError.message,true);}
- notify("Document saved. You can now generate its PDF.");
+ const editingId=$("editDocId").value;
+ const payload={owner_id:user.id,business_id:business.id,customer_id:$("newCustomer").value||null,document_type:type,document_number:$("newNumber").value.trim(),issue_date:$("newIssue").value,due_date:$("newDue").value||null,subtotal,tax:0,total:subtotal,notes:$("newNotes").value.trim()||null,pdf_path:null};
+ if(editingId){
+  const {error}=await supabase.from("documents").update({...payload,status:type==="receipt"?"paid":"draft"}).eq("id",editingId);
+  if(error)return notify(error.message,true);
+  const {data:items,error:itemError}=await supabase.from("document_items").select("id").eq("document_id",editingId).order("created_at",{ascending:true});
+  if(itemError)return notify(itemError.message,true);
+  if(items?.length>1)return notify("This document has multiple line items. Multi-line editing is coming soon; no item changes were made.",true);
+  const itemPayload={description:$("newDescription").value.trim(),quantity:qty,unit_price:price,line_total:subtotal};
+  const itemResult=items?.length?await supabase.from("document_items").update(itemPayload).eq("id",items[0].id):await supabase.from("document_items").insert({...itemPayload,owner_id:user.id,document_id:editingId});
+  if(itemResult.error)return notify(itemResult.error.message,true);
+ }else{
+  if(type==="receipt")payload.status="paid";
+  const {data:doc,error}=await supabase.from("documents").insert(payload).select().single();
+  if(error)return notify(error.message,true);
+  const {error:itemError}=await supabase.from("document_items").insert({owner_id:user.id,document_id:doc.id,description:$("newDescription").value.trim(),quantity:qty,unit_price:price,line_total:subtotal});
+  if(itemError){await supabase.from("documents").delete().eq("id",doc.id);return notify(itemError.message,true);}
+ }
+ notify(editingId?"Document updated. Generate a fresh PDF to reflect your changes.":"Document saved. You can now generate its PDF.");
+ $("createDocForm").reset();$("editDocId").value="";$("newIssue").value=new Date().toISOString().slice(0,10);$("newQuantity").value=1;$("newPrice").value="0.00";$("newNumber").value=docNumber("invoice");$("createDocForm").querySelector('button[type="submit"]').textContent="Save document →";
  await refresh();
  renderDocuments();
 }
 async function documentActions(e){
+ const edit=e.target.closest("[data-edit-doc]");
+ if(edit){
+  const doc=documents.find(d=>d.id===edit.dataset.editDoc);if(!doc)return;
+  const {data:items,error}=await supabase.from("document_items").select("*").eq("document_id",doc.id).order("created_at",{ascending:true});
+  if(error)return notify(error.message,true);
+  if((items||[]).length>1)return notify("Multi-line document editing is coming soon. You can still update its status or download its PDF.",true);
+  const item=items?.[0];$("editDocId").value=doc.id;$("newType").value=doc.document_type;$("newNumber").value=doc.document_number;$("newCustomer").value=doc.customer_id||"";$("newIssue").value=doc.issue_date;$("newDue").value=doc.due_date||"";$("newDescription").value=item?.description||"";$("newQuantity").value=item?.quantity||1;$("newPrice").value=item?.unit_price||0;$("newNotes").value=doc.notes||"";
+  $("createDocForm").querySelector('button[type="submit"]').textContent="Update document →";location.hash="new";$("newNumber").focus();notify("Editing "+doc.document_number+". Saving changes will clear its old PDF so you can generate an updated copy.");return;
+ }
  const pdf=e.target.closest("[data-pdf]");
  if(pdf){pdf.disabled=true;try{await generatePdf(pdf.dataset.pdf);}catch(err){notify(err.message,true);pdf.disabled=false;}return;}
  const del=e.target.closest("[data-delete-doc]");
