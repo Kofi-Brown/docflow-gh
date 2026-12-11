@@ -8,7 +8,7 @@ The public homepage at `frontend/index.html` connects to Supabase authentication
 
 - `auth.html`: sign up, sign in, email confirmation and password recovery.
 - `dashboard.html`: workspace overview, document and customer metrics, recent activity and quick actions.
-- `documents.html`: create invoices, quotations and receipts; automatic document numbering; customer assignment; issue/due dates; status updates; delete; secure PDF generation.
+- `documents.html`: create invoices, quotations and receipts; automatic document numbering; multiple line items; customer assignment; issue/due dates; edit; status updates; delete; secure PDF generation.
 - `customers.html`: add, search, edit and delete customer records.
 - `settings.html`: update business name, email, phone, address and currency.
 - Shared navigation, responsive mobile sidebar, page styling and Supabase session guard are in `workspace.js` and `styles.css`.
