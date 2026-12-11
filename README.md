@@ -2,12 +2,12 @@
 
 Ghana-first business document automation for small businesses, freelancers and growing teams.
 
-> **Current status: connected development MVP.** Supabase Auth and secure database-backed business, customer and document workflows are connected. A protected Supabase Edge Function now generates PDFs and stores them in private Storage. PDF end-to-end testing, AI provider integration, Paystack and production deployment remain outstanding.
+> **Current status: connected development MVP.** Supabase Auth and secure database-backed business, customer and document workflows are connected. A protected Supabase Edge Function generates PDFs and stores them in private Storage. The complete password-reset form is implemented; authenticated end-to-end testing, production auth redirects, AI and Paystack remain outstanding.
 
 ## Current application
 
-- Landing page and responsive workspace in `frontend/`.
-- Supabase Auth signup, email confirmation, sign-in, sign-out and password-reset email.
+- Responsive landing page and workspace in `frontend/`.
+- Supabase Auth signup, email confirmation, sign-in, sign-out, password-reset email and password update flow.
 - Supabase Postgres tables for profiles, businesses, customers, documents, document items and payments.
 - Row Level Security policies restrict records to their owner.
 - Private Supabase Storage bucket: `docflow-documents`, with user-folder access policies.
@@ -30,9 +30,10 @@ python -m http.server 4173
 ```
 
 Configure the Supabase Auth URL settings before testing email flows:
-- Site URL: your local development URL while developing (for example `http://localhost:4173`).
-- Redirect URLs: include the local auth page and the production auth page URL after deployment.
-- Configure your production domain before enabling real users.
+- Site URL: `https://docflow-gh.vercel.app`.
+- Redirect URLs: include `https://docflow-gh.vercel.app/**`.
+- Keep local development URLs such as `http://localhost:4173/**` if you use them.
+- The password reset email returns users to `auth.html`, where they can set a new password.
 
 ## Database and security
 
@@ -42,11 +43,12 @@ Private files must use paths beginning with the authenticated user's UUID, for e
 
 ## Still to build before production
 
-1. End-to-end auth testing, password recovery completion and production redirect configuration.
-2. Edit/delete workflows, customer management screens and document numbering UX.
-3. End-to-end test the deployed PDF Edge Function and private Storage downloads with authenticated accounts.
-4. Server-side AI document drafting with validation and user review.
-5. Paystack initialize, server-side verification, signed webhooks and subscription/usage enforcement.
-6. Rate limits, error monitoring, backups, privacy/terms pages and full production testing.
+1. Confirm production Auth Site URL and Redirect URL allowlist in Supabase.
+2. End-to-end test signup, email confirmation, sign-in, password recovery and sign-out with real accounts.
+3. Test the deployed PDF Edge Function and private Storage downloads with authenticated accounts.
+4. Add edit/delete workflows, customer management improvements and automatic document numbering.
+5. Add server-side AI document drafting with validation and user review.
+6. Add Paystack initialize, server-side verification, signed webhooks and subscription/usage enforcement.
+7. Add rate limits, error monitoring, backups, privacy/terms pages and full production testing.
 
 The app is not yet ready for real payments or sensitive customer production workloads.
