@@ -10,8 +10,10 @@ function notify(msg,bad=false){$("notice").textContent=msg;$("notice").className
 function empty(title,copy){return '<div class="empty-state"><span>✦</span><h3>'+esc(title)+'</h3><p>'+esc(copy)+'</p></div>';}
 function docNumber(type){
  const prefix={invoice:"INV",quotation:"QUO",receipt:"RCT"}[type]||"DOC";
- const count=documents.filter(d=>d.document_type===type).length+1;
- return prefix+"-"+new Date().getFullYear()+"-"+String(count).padStart(4,"0");
+ const year=new Date().getFullYear();
+ const pattern=new RegExp("^"+prefix+"-"+year+"-(\\d+)$");
+ const highest=documents.filter(d=>d.document_type===type).reduce((max,d)=>{const match=String(d.document_number||"").match(pattern);return match?Math.max(max,Number(match[1])):max;},0);
+ return prefix+"-"+year+"-"+String(highest+1).padStart(4,"0");
 }
 function customerOptions(selected=""){
  return '<option value="">Walk-in customer / none</option>'+customers.map(c=>'<option value="'+c.id+'" '+(c.id===selected?"selected":"")+'>'+esc(c.name)+'</option>').join("");
